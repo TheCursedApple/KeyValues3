@@ -1,5 +1,22 @@
 use crate::Value;
 
+pub(crate) fn escape_string(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\u{0008}' => out.push_str("\\b"),
+            '\u{000C}' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 pub fn to_string(value: &Value) -> String {
     fn format_indent(indent_level: usize) -> String {
         "\t".repeat(indent_level)
@@ -75,8 +92,14 @@ pub fn to_string(value: &Value) -> String {
                 )
             }
 
-            Value::String(value) => format!("\"{}\"", value),
-            Value::MultilineString(value) => format!("\"\"\"\n{}\n\"\"\"\n", value),
+            Value::String(value) => format!("\"{}\"", escape_string(value)),
+            Value::MultilineString(value) => {
+                if value.is_empty() {
+                    "\"\"\"\n\"\"\"".to_string()
+                } else {
+                    format!("\"\"\"\n{}\n\"\"\"", value)
+                }
+            }
             Value::Number(value) => value.to_string(),
             Value::Bool(value) => value.to_string(),
             Value::Null => "null".to_string(),

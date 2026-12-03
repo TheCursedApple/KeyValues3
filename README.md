@@ -26,19 +26,19 @@ To use `keyvalues3` as a library in your Rust project, add the following to your
 
 ```toml
 [dependencies]
-keyvalues3 = "1.0.0"
+keyvalues3 = "1.1.1"
 ```
 
 For JSON conversion support, enable the "json" feature:
 
 ```toml
 [dependencies]
-keyvalues3 = { version = "1.0.0", features = ["json"] }
+keyvalues3 = { version = "1.1.1", features = ["json"] }
 ```
 
 ## Using the CLI Tool
 
-The CLI tool, named `kv3`, provides two primary commands: `format` and `convert`. Use the `--input` option to specify the KV3 file to process.
+The CLI tool, named `kv3-cli`, provides two primary commands: `format` and `convert`. Use the `--input` option to specify the KV3 file to process.
 
 ### Format
 

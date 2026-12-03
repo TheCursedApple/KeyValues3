@@ -1,8 +1,9 @@
 WHITESPACE = _{ " " | "\t" | NEWLINE }
+COMMENT    = _{ "/*" ~ (!"*/" ~ ANY)* ~ "*/" | "//" ~ (!NEWLINE ~ ANY)* }
 
 file = { SOI ~ root ~ EOI }
 
-root = _{ header? ~ (object | array) }
+root = _{ header? ~ value }
 
 header           =  { "<!--" ~ "kv3" ~ metadata+ ~ "-->" }
 metadata         = ${ metadata_key ~ ":" ~ metadata_value ~ ":" ~ "version" ~ "{" ~ metadata_version ~ "}" }
@@ -12,7 +13,7 @@ metadata_version = @{ guid }
 guid             = @{ hex{8} ~ "-" ~ hex{4} ~ "-" ~ hex{4} ~ "-" ~ hex{4} ~ "-" ~ hex{12} }
 hex              = @{ ASCII_HEX_DIGIT }
 
-object      =  { "{" ~ object_pair* ~ "}" }
+object      =  { "{" ~ (object_pair ~ ","?)* ~ "}" }
 object_pair =  { object_key ~ "=" ~ value }
 object_key  = _{ identifier | string }
 
@@ -22,20 +23,24 @@ value = _{ object | array | flag | multiline_string | string | number | boolean 
 
 flag = { identifier ~ ":" ~ value }
 
-boolean = { "true" | "false" }
+boolean = @{ ("true" | "false") ~ !(ASCII_ALPHANUMERIC | "_" | ".") }
 
-null = { "null" }
+null = @{ "null" ~ !(ASCII_ALPHANUMERIC | "_" | ".") }
 
-identifier = ${ (ASCII_ALPHANUMERIC | "_")+ }
+identifier = ${ (ASCII_ALPHANUMERIC | "." | "_")+ }
 
 string           = ${ "\"" ~ string_value ~ "\"" }
 string_value     = @{ string_character* }
 string_character =  {
     !("\"" | "\\") ~ ANY
-  | "\\" ~ ("\"" | "\\" | "/" | "b" | "f" | "n" | "r" | "t")
+  | "\\" ~ ("\"" | "'" | "\\" | "/" | "b" | "f" | "n" | "r" | "t")
+  | "\\" ~ "u" ~ ASCII_HEX_DIGIT{4}
 }
 
-multiline_string           = ${ "\"\"\"" ~ NEWLINE ~ multiline_string_value ~ NEWLINE ~ "\"\"\"" }
+multiline_string = ${
+    "\"\"\"" ~ NEWLINE ~ "\"\"\""
+  | "\"\"\"" ~ NEWLINE ~ multiline_string_value ~ NEWLINE ~ "\"\"\""
+}
 multiline_string_value     = @{ multiline_string_character* }
 multiline_string_character =  {
     !(NEWLINE ~ "\"\"\"") ~ ANY
