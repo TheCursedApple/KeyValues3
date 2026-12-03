@@ -1,51 +1,49 @@
+// Whitespace & comments
 WHITESPACE = _{ " " | "\t" | NEWLINE }
 COMMENT    = _{ "/*" ~ (!"*/" ~ ANY)* ~ "*/" | "//" ~ (!NEWLINE ~ ANY)* }
 
-file = { SOI ~ root ~ EOI }
-
-root = _{ header? ~ value }
+// Document & header
+file =  { SOI ~ header? ~ value ~ EOI }
 
 header           =  { "<!--" ~ "kv3" ~ metadata+ ~ "-->" }
 metadata         = ${ metadata_key ~ ":" ~ metadata_value ~ ":" ~ "version" ~ "{" ~ metadata_version ~ "}" }
-metadata_key     = @{ (ASCII_ALPHANUMERIC | "_")+ }
-metadata_value   = @{ (ASCII_ALPHANUMERIC | "_")+ }
-metadata_version = @{ guid }
-guid             = @{ hex{8} ~ "-" ~ hex{4} ~ "-" ~ hex{4} ~ "-" ~ hex{4} ~ "-" ~ hex{12} }
-hex              = @{ ASCII_HEX_DIGIT }
+metadata_key     = @{ metadata_char+ }
+metadata_value   = @{ metadata_char+ }
+metadata_version = @{ hex{8} ~ "-" ~ hex{4} ~ "-" ~ hex{4} ~ "-" ~ hex{4} ~ "-" ~ hex{12} }
 
+// Containers
 object      =  { "{" ~ (object_pair ~ ","?)* ~ "}" }
 object_pair =  { object_key ~ "=" ~ value }
 object_key  = _{ identifier | string }
 
 array = { "[" ~ (value ~ ","?)* ~ "]" }
 
+// Values
 value = _{ object | array | flag | multiline_string | string | number | boolean | null }
 
-flag = { identifier ~ ":" ~ value }
+flag       =  { identifier ~ ":" ~ value }
+boolean    = @{ ("true" | "false") ~ !identifier_char }
+null       = @{ "null" ~ !identifier_char }
+identifier = @{ identifier_char+ }
 
-boolean = @{ ("true" | "false") ~ !(ASCII_ALPHANUMERIC | "_" | ".") }
+// Strings
+string       = ${ "\"" ~ string_value ~ "\"" }
+string_value = @{ (!("\"" | "\\") ~ ANY | "\\" ~ escape)* }
+escape       = _{ "\"" | "'" | "\\" | "/" | "b" | "f" | "n" | "r" | "t" | "u" ~ hex{4} }
 
-null = @{ "null" ~ !(ASCII_ALPHANUMERIC | "_" | ".") }
+multiline_quote        = _{ "\"\"\"" }
+multiline_string       = ${ multiline_quote ~ NEWLINE ~ (multiline_quote | multiline_string_value ~ NEWLINE ~ multiline_quote) }
+multiline_string_value = @{ (!(NEWLINE ~ multiline_quote) ~ ANY)* }
 
-identifier = ${ (ASCII_ALPHANUMERIC | "." | "_")+ }
-
-string           = ${ "\"" ~ string_value ~ "\"" }
-string_value     = @{ string_character* }
-string_character =  {
-    !("\"" | "\\") ~ ANY
-  | "\\" ~ ("\"" | "'" | "\\" | "/" | "b" | "f" | "n" | "r" | "t")
-  | "\\" ~ "u" ~ ASCII_HEX_DIGIT{4}
-}
-
-multiline_string = ${
-    "\"\"\"" ~ NEWLINE ~ "\"\"\""
-  | "\"\"\"" ~ NEWLINE ~ multiline_string_value ~ NEWLINE ~ "\"\"\""
-}
-multiline_string_value     = @{ multiline_string_character* }
-multiline_string_character =  {
-    !(NEWLINE ~ "\"\"\"") ~ ANY
-}
-
+// Numbers
 number = @{
-    "-"? ~ ("0" | ASCII_NONZERO_DIGIT ~ ASCII_DIGIT*) ~ ("." ~ ASCII_DIGIT*)? ~ (^"e" ~ ("+" | "-")? ~ ASCII_DIGIT+)?
+    "-"?
+  ~ ("0" | ASCII_NONZERO_DIGIT ~ ASCII_DIGIT*)
+  ~ ("." ~ ASCII_DIGIT*)?
+  ~ (^"e" ~ ("+" | "-")? ~ ASCII_DIGIT+)?
 }
+
+// Character helpers
+metadata_char   = _{ ASCII_ALPHANUMERIC | "_" }
+identifier_char = _{ metadata_char | "." }
+hex        = _{ ASCII_HEX_DIGIT }
